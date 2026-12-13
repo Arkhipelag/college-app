@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>slither.io — Mobile Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #12151a;
+            touch-action: none;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+        }
+
+        /* =================================================================
+           ГЛАВНОЕ МЕНЮ (В ТОЧНОСТИ КАК НА СКРИНШОТЕ 2)
+           ================================================================= */
+        #mainMenu {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 42%, #3f46a8 0%, #252a75 68%, #1a1e59 100%);
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        #mainMenu.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* Вращающиеся солнечные лучи на фоне */
+        .sunburst-bg {
+            position: absolute;
+            width: 220vmax;
+            height: 220vmax;
+            top: 42%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: repeating-conic-gradient(
+                from 0deg,
+                rgba(255, 255, 255, 0.055) 0deg 10deg,
+                transparent 10deg 20deg
+            );
+            animation: spinSunburst 65s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes spinSunburst {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* Верхняя часть меню: арт с оранжевым червячком и логотип slither.io */
+        .menu-hero {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: clamp(16px, 5vh, 44px);
+            pointer-events: none;
+        }
+
+        .hero-worm-svg {
+            width: clamp(290px, 82vw, 370px);
+            height: auto;
+            filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.35));
+            animation: heroBob 3.4s ease-in-out infinite;
+        }
+
+        @keyframes heroBob {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(1deg); }
+        }
+
+        /* Центральный блок: инпут и 2 кнопки */
+        .menu-center-controls {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+            max-width: 340px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            padding: 0 20px;
+            margin-top: -10px;
+        }
+
+        .nick-pill {
+            width: 82%;
+            height: 44px;
+            border-radius: 999px;
+            border: none;
+            outline: none;
+            background: rgba(255, 255, 255, 0.13);
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 700;
+            padding: 0 20px;
+            text-align: left;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.18);
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+
+        .nick-pill::placeholder {
+            color: rgba(255, 255, 255, 0.38);
+            font-weight: 700;
+        }
+
+        .nick-pill:focus {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.2), 0 0 0 2px rgba(100, 210, 255, 0.5);
+        }
+
+        /* Кнопка play online! */
+        .btn-play-online {
+            position: relative;
+            width: 246px;
+            height: 76px;
+            border-radius: 999px;
+            border: 3px solid #16245c;
+            background: linear-gradient(180deg, #3da9fc 0%, #1c64d1 55%, #123e96 100%);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42), inset 0 3px 6px rgba(255, 255, 255, 0.45);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.14s ease, filter 0.14s ease;
+            overflow: visible;
+        }
+
+        .btn-play-online:hover {
+            transform: scale(1.03);
+            filter: brightness(1.06);
+        }
+
+        .btn-play-online:active {
+            transform: scale(0.96);
+        }
+
+        .btn-play-online svg {
+            position: absolute;
+            inset: -6px;
+            width: calc(100% + 12px);
+            height: calc(100% + 12px);
+            pointer-events: none;
+        }
+
+        .btn-play-online-text {
+            position: relative;
+            z-index: 2;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 27px;
+            font-weight: 700;
+            color: #98f58c;
+            letter-spacing: 0.5px;
+            text-shadow:
+                -2px -2px 0 #0b1938,
+                 2px -2px 0 #0b1938,
+                -2px  2px 0 #0b1938,
+                 2px  2px 0 #0b1938,
+                 0px  3px 4px rgba(0,0,0,0.6);
+        }
+
+        /* Кнопка PLAY VS A.I. */
+        .btn-play-ai {
+            position: relative;
+            width: 162px;
+            height: 48px;
+            border-radius: 999px;
+            border: 2.5px solid #241954;
+            background: linear-gradient(180deg, #7464d4 0%, #5242b0 55%, #3b2d8c 100%);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.14s ease, filter 0.14s ease;
+            margin-top: 2px;
+        }
+
+        .btn-play-ai:hover {
+            transform: scale(1.04);
+            filter: brightness(1.08);
+        }
+
+        .btn-play-ai:active {
+            transform: scale(0.95);
+        }
+
+        .btn-play-ai svg {
+            position: absolute;
+            inset: -4px;
+            width: calc(100% + 8px);
+            height: calc(100% + 8px);
+            pointer-events: none;
+        }
+
+        .btn-play-ai-text {
+            position: relative;
+            z-index: 2;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            color: #ffd54f;
+            letter-spacing: 0.4px;
+            text-shadow:
+                -1.5px -1.5px 0 #18103b,
+                 1.5px -1.5px 0 #18103b,
+                -1.5px  1.5px 0 #18103b,
+                 1.5px  1.5px 0 #18103b,
+                 0px  2px 3px rgba(0,0,0,0.65);
+        }
+
+        /* Нижняя навигационная панель меню (3 иконки + подпись by Arkhipelag) */
+        .menu-bottom-wrap {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 10px;
+        }
+
+        .menu-bottom-nav {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            align-items: end;
+            padding: 0 12px 6px 12px;
+        }
+
+        .nav-icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: transform 0.15s ease;
+        }
+
+        .nav-icon-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+        }
+
+        .nav-icon-btn:active {
+            transform: scale(0.94);
+        }
+
+        .nav-icon-btn svg {
+            width: 54px;
+            height: 46px;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+        }
+
+        .nav-icon-label {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #9df786;
+            text-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.75);
+            white-space: nowrap;
+        }
+
+        .author-credit {
+            font-size: 11px;
+            font-weight: 700;
+            color: rgba(215, 222, 255, 0.45);
+            letter-spacing: 0.6px;
+            margin-top: 2px;
+        }
+
+        /* =================================================================
+           МОДАЛЬНЫЕ ОКНА (Скины, Настройки, Выбор сервера, Game Over)
+           ================================================================= */
+        .modal-backdrop {
+            position: absolute;
+            inset: 0;
+            z-index: 25;
+            background: rgba(10, 13, 32, 0.78);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+
+        .modal-backdrop.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 390px;
+            background: linear-gradient(180deg, #2d3480 0%, #1d2259 100%);
+            border: 2px solid rgba(130, 160, 255, 0.35);
+            border-radius: 24px;
+            padding: 22px;
+            color: #fff;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .modal-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 22px;
+            text-align: center;
+            color: #98f58c;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Превью скина в модалке */
+        .skin-stage {
+            background: #141821;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #skinPreviewCanvas {
+            width: 100%;
+            height: 76px;
+            border-radius: 10px;
+        }
+
+        .skin-nav-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 6px;
+        }
+
+        .skin-arrow {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            font-size: 20px;
+            font-weight: 900;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .skin-arrow:hover {
+            background: rgba(255, 255, 255, 0.28);
+        }
+
+        .skin-title-label {
+            font-weight: 800;
+            font-size: 15px;
+            color: #ffd54f;
+        }
+
+        .skin-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 2px;
+        }
+
+        .skin-chip {
+            height: 36px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            cursor: pointer;
+            transition: transform 0.12s, border-color 0.12s;
+        }
+
+        .skin-chip.selected {
+            border-color: #98f58c;
+            transform: scale(1.06);
+            box-shadow: 0 0 10px rgba(152, 245, 140, 0.5);
+        }
+
+        /* Переключатели настроек и серверов */
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(0, 0, 0, 0.24);
+            padding: 12px 14px;
+            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .toggle-pill {
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: none;
+            font-weight: 800;
+            font-size: 12px;
+            cursor: pointer;
+            background: #22c55e;
+            color: #071f0e;
+            transition: all 0.15s;
+        }
+
+        .toggle-pill.off {
+            background: rgba(255, 255, 255, 0.16);
+            color: #cbd5e1;
+        }
+
+        .server-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(0, 0, 0, 0.26);
+            border: 2px solid transparent;
+            padding: 12px 14px;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .server-option.active {
+            border-color: #98f58c;
+            background: rgba(152, 245, 140, 0.12);
+        }
+
+        .modal-done-btn {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+            border: none;
+            border-radius: 999px;
+            padding: 12px;
+            color: #052e16;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+        }
+
+        /* =================================================================
+           ВНУТРИИГРОВОЙ HUD (В ТОЧНОСТИ КАК НА СКРИНШОТЕ 1)
+           ================================================================= */
+        #hud {
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+            padding: 10px 12px 12px 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        #hud.hidden {
+            display: none;
+        }
+
+        .hud-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            width: 100%;
+        }
+
+        /* Верхний левый угол: server 3619 + круглый радар */
+        .radar-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .server-tag {
+            font-size: 11px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.48);
+            letter-spacing: 0.3px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        #minimapCanvas {
+            width: 86px;
+            height: 86px;
+            border-radius: 50%;
+            display: block;
+        }
+
+        /* Верхний правый угол: компактный прозрачный лидерборд без тяжелой рамки */
+        .compact-leaderboard {
+            width: 186px;
+            max-width: 54vw;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5px;
+            padding-top: 2px;
+        }
+
+        .lb-row {
+            display: flex;
+            align-items: center;
+            font-size: 11px;
+            line-height: 1.28;
+            font-weight: 700;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+            white-space: nowrap;
+        }
+
+        .lb-row.is-me {
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 4px;
+            padding: 0 3px;
+        }
+
+        .lb-pos {
+            width: 25px;
+            flex-shrink: 0;
+            opacity: 0.85;
+        }
+
+        .lb-nick {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding-right: 6px;
+        }
+
+        .lb-val {
+            flex-shrink: 0;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Нижняя панель HUD: rank (слева), length (центр), boops (справа) */
+        .hud-bottom-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: end;
+            width: 100%;
+            padding: 0 4px;
+        }
+
+        .hud-rank-box {
+            justify-self: start;
+            font-size: 12px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.65);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+            padding-bottom: 2px;
+        }
+
+        .hud-rank-prefix {
+            color: #7ee068;
+        }
+
+        .hud-rank-num {
+            color: #ffffff;
+            font-weight: 800;
+        }
+
+        .hud-center-length {
+            justify-self: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1;
+        }
+
+        .hud-big-num {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 26px;
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hud-sub-length {
+            font-size: 11px;
+            font-weight: 800;
+            color: #6b7cff;
+            margin-top: 2px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+        }
+
+        .hud-right-boops {
+            justify-self: end;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1;
+            padding-right: 6px;
+        }
+
+        .hud-sub-boops {
+            font-size: 11px;
+            font-weight: 800;
+            color: #d94e4e;
+            margin-top: 2px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Всплывающее уведомление о фраге (boop) */
+        #boopToast {
+            position: absolute;
+            top: 24%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.85);
+            z-index: 6;
+            pointer-events: none;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 18px;
+            color: #ffd54f;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+            opacity: 0;
+            transition: opacity 0.25s, transform 0.25s;
+        }
+
+        #boopToast.visible {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        /* Экран поражения */
+        .gameover-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            text-align: center;
+        }
+
+        .go-cell {
+            background: rgba(0, 0, 0, 0.28);
+            border-radius: 12px;
+            padding: 10px 6px;
+        }
+
+        .go-cell-num {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 20px;
+            color: #fff;
+        }
+
+        .go-cell-lbl {
+            font-size: 11px;
+            font-weight: 700;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Основной игровой холст -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Всплывающее сообщение при устранении соперника -->
+    <div id="boopToast"></div>
+
+    <!-- Внутриигровой HUD (Скриншот 1) -->
+    <div id="hud" class="hidden">
+        <div class="hud-top-row">
+            <!-- Левый верхний угол: server 3619 + радар -->
+            <div class="radar-container">
+                <div class="server-tag" id="hudServerName">server 3619</div>
+                <canvas id="minimapCanvas" width="90" height="90"></canvas>
+            </div>
+
+            <!-- Правый верхний угол: компактный прозрачный топ-10 -->
+            <div class="compact-leaderboard" id="leaderboardList"></div>
+        </div>
+
+        <!-- Нижняя панель: rank / length / boops -->
+        <div class="hud-bottom-row">
+            <div class="hud-rank-box">
+                <span class="hud-rank-prefix">rank:</span> <span class="hud-rank-num" id="hudRank">1</span> of <span id="hudTotalPlayers">36</span>
+            </div>
+
+            <div class="hud-center-length">
+                <div class="hud-big-num" id="hudLength">10</div>
+                <div class="hud-sub-length">length</div>
+            </div>
+
+            <div class="hud-right-boops">
+                <div class="hud-big-num" id="hudBoops">0</div>
+                <div class="hud-sub-boops">boops</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Главное меню (Скриншот 2) -->
+    <div id="mainMenu">
+        <div class="sunburst-bg"></div>
+
+        <!-- Векторный оранжевый червячок + радужный логотип slither.io -->
+        <div class="menu-hero">
+            <svg class="hero-worm-svg" viewBox="0 0 420 265" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="wormBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#ffaa2b"/>
+                        <stop offset="50%" stop-color="#ff7b00"/>
+                        <stop offset="100%" stop-color="#e05600"/>
+                    </linearGradient>
+                    <linearGradient id="wormStripeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#ff931e"/>
+                        <stop offset="100%" stop-color="#cc4400"/>
+                    </linearGradient>
+                    <radialGradient id="headShine" cx="35%" cy="30%" r="65%">
+                        <stop offset="0%" stop-color="#ffd269"/>
+                        <stop offset="55%" stop-color="#ff8c1a"/>
+                        <stop offset="100%" stop-color="#d95300"/>
+                    </radialGradient>
+                    <linearGradient id="logoRainbow" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#6eff7a"/>
+                        <stop offset="28%" stop-color="#5ce1e6"/>
+                        <stop offset="52%" stop-color="#fff066"/>
+                        <stop offset="76%" stop-color="#ff9e6d"/>
+                        <stop offset="100%" stop-color="#c06cff"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- Тело червяка (S-образный изгиб сверху вниз) -->
+                <path d="M 225 22 C 255 45, 225 65, 165 72 C 95 80, 62 110, 75 142 C 90 178, 175 162, 245 166 C 295 169, 325 188, 315 215"
+                      fill="none" stroke="url(#wormBodyGrad)" stroke-width="58" stroke-linecap="round"/>
+
+                <!-- Полоски-сегменты на теле -->
+                <path d="M 225 22 C 255 45, 225 65, 165 72 C 95 80, 62 110, 75 142 C 90 178, 175 162, 245 166 C 295 169, 325 188, 315 215"
+                      fill="none" stroke="rgba(180, 50, 0, 0.22)" stroke-width="58" stroke-linecap="round"
+                      stroke-dasharray="26 32"/>
+
+                <!-- Мягкий блик вдоль спины -->
+                <path d="M 222 18 C 248 40, 220 58, 162 65 C 92 73, 58 103, 71 135 C 86 170, 172 154, 242 158"
+                      fill="none" stroke="rgba(255, 235, 180, 0.28)" stroke-width="18" stroke-linecap="round"/>
+
+                <!-- Голова червяка -->
+                <g transform="translate(302, 204) rotate(16)">
+                    <ellipse cx="0" cy="0" rx="44" ry="40" fill="url(#headShine)"/>
+                    <!-- Левый глаз (прищуренный, довольный) -->
+                    <g transform="translate(-18, 4)">
+                        <circle cx="0" cy="0" r="14" fill="#ffffff"/>
+                        <circle cx="1" cy="2" r="7.5" fill="#11131a"/>
+                        <!-- Верхнее веко -->
+                        <path d="M -14 0 A 14 14 0 0 1 14 0 Z" fill="#e86f0c"/>
+                    </g>
+                    <!-- Правый глаз -->
+                    <g transform="translate(17, 4)">
+                        <circle cx="0" cy="0" r="14" fill="#ffffff"/>
+                        <circle cx="-1" cy="2" r="7.5" fill="#11131a"/>
+                        <path d="M -14 0 A 14 14 0 0 1 14 0 Z" fill="#e86f0c"/>
+                    </g>
+                    <!-- Улыбающийся ротик -->
+                    <path d="M -7 21 Q 0 33 7 21 Z" fill="#2b0909"/>
+                    <path d="M -4 25 Q 0 31 4 25 Z" fill="#ff5e7e"/>
+                </g>
+
+                <!-- Изогнутый радужный логотип slither.io поверх тела -->
+                <g transform="translate(210, 128) rotate(-3)">
+                    <text x="0" y="0" text-anchor="middle"
+                          font-family="'Fredoka', sans-serif" font-weight="700" font-size="68"
+                          stroke="#0b0e17" stroke-width="12" stroke-linejoin="round" fill="#0b0e17"
+                          opacity="0.85" transform="translate(0, 4)">slither.io</text>
+                    <text x="0" y="0" text-anchor="middle"
+                          font-family="'Fredoka', sans-serif" font-weight="700" font-size="68"
+                          stroke="#0b0e17" stroke-width="11" stroke-linejoin="round"
+                          fill="url(#logoRainbow)">slither.io</text>
+                </g>
+            </svg>
+        </div>
+
+        <!-- Центр меню: поле Nickname, кнопка play online! и кнопка PLAY VS A.I. -->
+        <div class="menu-center-controls">
+            <input type="text" id="nicknameInput" class="nick-pill" placeholder="Nickname" maxlength="16" autocomplete="off">
+
+            <button id="playOnlineBtn" class="btn-play-online">
+                <!-- Декор: глобус + фиолетовый и оранжевый червячки -->
+                <svg viewBox="0 0 260 88" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Глобус по центру -->
+                    <circle cx="130" cy="44" r="30" fill="#29b6f6" stroke="#0d47a1" stroke-width="2"/>
+                    <path d="M 115 26 Q 126 32 122 44 Q 114 50 118 62 M 136 22 Q 148 34 142 48 Q 135 55 144 64"
+                          fill="none" stroke="#66bb6a" stroke-width="9" stroke-linecap="round"/>
+                    <!-- Фиолетовый червячок слева -->
+                    <path d="M 48 64 C 22 64, 22 42, 52 40 C 76 38, 72 22, 46 22"
+                          fill="none" stroke="#ba68c8" stroke-width="16" stroke-linecap="round"/>
+                    <circle cx="52" cy="63" r="10" fill="#ce93d8"/>
+                    <circle cx="49" cy="62" r="3" fill="#fff"/><circle cx="49" cy="62" r="1.5" fill="#000"/>
+                    <circle cx="56" cy="62" r="3" fill="#fff"/><circle cx="56" cy="62" r="1.5" fill="#000"/>
+                    <!-- Оранжевый червячок справа -->
+                    <path d="M 192 64 C 232 64, 232 42, 198 40 C 174 38, 178 22, 206 22"
+                          fill="none" stroke="#ff9800" stroke-width="16" stroke-linecap="round"/>
+                    <circle cx="188" cy="63" r="10" fill="#ffb74d"/>
+                    <circle cx="185" cy="62" r="3" fill="#fff"/><circle cx="185" cy="62" r="1.5" fill="#000"/>
+                    <circle cx="192" cy="62" r="3" fill="#fff"/><circle cx="192" cy="62" r="1.5" fill="#000"/>
+                </svg>
+                <span class="btn-play-online-text">play online!</span>
+            </button>
+
+            <button id="playAiBtn" class="btn-play-ai">
+                <!-- Декор: зеленый червячок -->
+                <svg viewBox="0 0 170 56" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M 118 40 C 142 40, 140 24, 112 24 C 88 24, 88 12, 108 12"
+                          fill="none" stroke="#4ade80" stroke-width="12" stroke-linecap="round"/>
+                    <circle cx="116" cy="40" r="7.5" fill="#86efac"/>
+                    <circle cx="114" cy="39" r="2.2" fill="#fff"/><circle cx="114" cy="39" r="1.1" fill="#000"/>
+                    <circle cx="119" cy="39" r="2.2" fill="#fff"/><circle cx="119" cy="39" r="1.1" fill="#000"/>
+                </svg>
+                <span class="btn-play-ai-text">PLAY VS A.I.</span>
+            </button>
+        </div>
+
+        <!-- Нижняя панель навигации меню -->
+        <div class="menu-bottom-wrap">
+            <div class="menu-bottom-nav">
+                <!-- Change Slither -->
+                <button id="openSkinsBtn" class="nav-icon-btn">
+                    <svg viewBox="0 0 64 52" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 46 40 C 18 44, 14 28, 36 22 C 52 17, 46 8, 28 10"
+                              fill="none" stroke="#b565d8" stroke-width="13" stroke-linecap="round"/>
+                        <circle cx="46" cy="39" r="8.5" fill="#cf8ae8"/>
+                        <circle cx="44" cy="38" r
